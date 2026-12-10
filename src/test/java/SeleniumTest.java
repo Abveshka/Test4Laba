@@ -12,7 +12,55 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
 import java.util.List;
 
+import org.junit.Rule;
+import org.junit.rules.TestWatcher;
+import org.junit.runner.Description;
+
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
 public class SeleniumTest {
+
+    @Rule
+    public TestWatcher screenshotWatcher = new TestWatcher() {
+        @Override
+        protected void succeeded(Description description) {
+            takeScreenshot(description.getMethodName() + "_OK");
+        }
+
+        @Override
+        protected void failed(Throwable e, Description description) {
+            takeScreenshot(description.getMethodName() + "_FAILED");
+        }
+
+        @Override
+        protected void finished(Description description) {
+            if (driver != null) {
+                driver.quit();
+            }
+        }
+    };
+
+    private void takeScreenshot(String name) {
+        if (driver == null) return;
+        try {
+            File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+            Path dir = Paths.get("screenshots");
+            Files.createDirectories(dir);
+            String time = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+            Path dest = dir.resolve(name + "_" + time + ".png");
+            Files.copy(src.toPath(), dest, StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("Скриншот сохранён: " + dest.toAbsolutePath());
+        } catch (Exception ex) {
+            System.out.println("Не удалось сделать скриншот: " + ex.getMessage());
+        }
+    }
 
     WebDriver driver;
     final String URL = "https://old.vyatsu.ru";
@@ -313,12 +361,5 @@ public class SeleniumTest {
                 driver.getTitle().contains("Прогноз")
                         && minutes.contains("мин")
                         && !busNumber.isEmpty());
-    }
-
-    @After
-    public void quit() {
-        if (driver != null) {
-            driver.close();
-        }
     }
 }
